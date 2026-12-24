@@ -10,9 +10,8 @@ services:
       retries: 10
 
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Prebuilt on a machine with enough RAM, then: docker pull arspalazzz/memora-api:latest
+    image: arspalazzz/memora-api:latest
     container_name: memora-api
     restart: unless-stopped
     env_file:
