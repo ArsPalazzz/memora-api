@@ -45,6 +45,20 @@ export async function getCardsCtr(req: Request, res: Response, next: NextFunctio
   }
 }
 
+export async function searchCardsCtr(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const userSub = res.locals.userSub as string;
+    const cards = await cardService.searchUserCards(userSub, query);
+    res.json(cards);
+  } catch (e: unknown) {
+    if (e instanceof BadRequestError) {
+      return next(createError(422, e.message));
+    }
+    next(e);
+  }
+}
+
 export async function getDesksCtr(req: Request, res: Response, next: NextFunction) {
   try {
     const creatorSub = res.locals.userSub as string;

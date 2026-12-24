@@ -1047,3 +1047,26 @@ export const IS_FOLDER_DESCENDANT_OR_SELF = `
   )
   SELECT EXISTS (SELECT 1 FROM descendants WHERE sub = $3);
 `;
+
+export const SEARCH_USER_CARDS = `
+  SELECT
+    c.sub,
+    c.front_variants,
+    c.back_variants,
+    d.sub AS desk_sub,
+    d.title AS desk_title,
+    d.is_inbox
+  FROM cards.desk d
+  INNER JOIN cards.card c ON c.desk_sub = d.sub
+  WHERE d.creator_sub = $1
+    AND d.status = 'active'
+    AND c.search_text LIKE '%' || $2 || '%' ESCAPE '\\'
+  ORDER BY
+    CASE
+      WHEN c.search_text LIKE $2 || '%' ESCAPE '\\' THEN 0
+      ELSE 1
+    END,
+    d.title ASC,
+    c.id ASC
+  LIMIT $3;
+`;

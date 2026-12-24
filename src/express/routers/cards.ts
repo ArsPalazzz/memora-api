@@ -11,6 +11,7 @@ import {
   getArchivedDesksCtr,
   getCardCtr,
   getCardsCtr,
+  searchCardsCtr,
   addDeskToLibraryCtr,
   getDeskCardsCtr,
   getDeskInfoCtr,
@@ -41,6 +42,7 @@ import {
 const cards = Router();
 
 cards.get('/cards', tokenValidator, getCardsCtr);
+cards.get('/cards/search', tokenValidator, searchCardsCtr);
 cards.get('/desks', tokenValidator, getDesksCtr);
 cards.get('/desks/archived', tokenValidator, getArchivedDesksCtr);
 cards.get('/desks/short', tokenValidator, getDeskSubsCtr);

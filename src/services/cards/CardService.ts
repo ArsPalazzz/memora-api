@@ -10,6 +10,12 @@ import userCardSrsRepository, {
 import { PgTransaction } from '../../databases/postgre/entities/Table';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../exceptions';
 import { CARD_ORIENTATION, CARDS_PER_SESSION_LIMIT, DEFAULT_BACK_LANGUAGE, DEFAULT_EXAMPLE_LANGUAGE, DEFAULT_FRONT_LANGUAGE, DESK_PREVIEW_CARD_LIMIT, DESK_VISIBILITY, DeskVisibility, INBOX_DESK_DESCRIPTION, INBOX_DESK_TITLE, MAX_PINNED_FOLDERS, canAddDeskToLibrary, canViewDeskVisibility, LANGUAGE_NAMES, LanguageCode, visibilityToLegacyPublic } from './card.const';
+import {
+  CARD_SEARCH_RESULT_LIMIT,
+  escapeCardSearchLike,
+  isValidCardSearchQuery,
+  normalizeCardSearchQuery,
+} from './cardSearch';
 import { StudyMode, DEFAULT_DESK_STUDY_MODE } from '../games/studyMode.const';
 import { Folder, FolderTree, GetDeskPayload } from './card.interfaces';
 import { v4 as uuidV4 } from 'uuid';
@@ -569,6 +575,29 @@ export class CardService {
     return (await this.cardRepository.getDeskCards({ deskSub: desk_sub })).map((card) =>
       mapCardImageUrl(card)
     );
+  }
+
+  async searchUserCards(userSub: string, rawQuery: string) {
+    const query = normalizeCardSearchQuery(rawQuery);
+
+    if (!isValidCardSearchQuery(query)) {
+      throw new BadRequestError('Search query must be between 2 and 80 characters');
+    }
+
+    const rows = await this.cardRepository.searchUserCards({
+      userSub,
+      query: escapeCardSearchLike(query),
+      limit: CARD_SEARCH_RESULT_LIMIT,
+    });
+
+    return rows.map((row) => ({
+      sub: row.sub,
+      frontVariants: row.front_variants,
+      backVariants: row.back_variants,
+      deskSub: row.desk_sub,
+      deskTitle: row.is_inbox ? INBOX_DESK_TITLE : row.desk_title,
+      isInbox: row.is_inbox,
+    }));
   }
 
   async getPublicDesk(params: { deskSub: string; viewerSub?: string; limit?: number; offset?: number }) {

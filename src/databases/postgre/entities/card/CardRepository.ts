@@ -65,6 +65,7 @@ import {
   UPDATE_FOLDER_PARENT,
   UPDATE_FEED_SETTINGS,
   UPDATE_LAST_TIME_PLAYED_DESK,
+  SEARCH_USER_CARDS,
 } from './CardRepositoryQueries';
 import {
   Folder,
@@ -1211,6 +1212,23 @@ export class CardRepository extends Table {
       front_variants: string[];
       examples: string[];
     }>(query);
+  }
+
+  async searchUserCards(params: { userSub: string; query: string; limit: number }) {
+    const rows = await this.getItems<{
+      sub: string;
+      front_variants: string[];
+      back_variants: string[];
+      desk_sub: string;
+      desk_title: string;
+      is_inbox: boolean;
+    }>({
+      name: 'searchUserCards',
+      text: SEARCH_USER_CARDS,
+      values: [params.userSub, params.query, params.limit],
+    });
+
+    return rows;
   }
 }
 
