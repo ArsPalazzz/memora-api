@@ -1620,22 +1620,47 @@ The items may include dictionary notation such as parentheses, "smth", "smb", "s
     try {
       const prompt = this.buildExamplesPrompt(words, back, languageConfig);
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-      });
+      const examples: string[] = [];
 
-      const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+        });
 
-      if (text) {
-        const examples = parseExamplesResponse(text, words);
+        const text = (response.candidates?.[0]?.content?.parts ?? [])
+          .filter((part) => !part.thought && part.text)
+          .map((part) => part.text)
+          .join('\n')
+          .trim();
 
-        if (examples.length === 0) {
-          console.log('❌ Gemini text produced 0 parsed examples', {
+        if (!text) {
+          console.log('❌ Gemini returned no text', {
             cardSub,
             words,
             back,
             prompt,
+            attempt,
+            finishReason: response.candidates?.[0]?.finishReason,
+            promptFeedback: response.promptFeedback,
+            response,
+          });
+          continue;
+        }
+
+        const parsed = parseExamplesResponse(text, words);
+        for (const sentence of parsed) {
+          if (!examples.includes(sentence)) examples.push(sentence);
+        }
+
+        if (parsed.length < 5) {
+          console.log('❌ Gemini examples parsed below 5', {
+            cardSub,
+            words,
+            back,
+            prompt,
+            attempt,
+            parsedCount: parsed.length,
             rawText: text,
             finishReason: response.candidates?.[0]?.finishReason,
             promptFeedback: response.promptFeedback,
@@ -1643,20 +1668,10 @@ The items may include dictionary notation such as parentheses, "smth", "smb", "s
           });
         }
 
-        return examples;
+        if (examples.length >= 5) break;
       }
 
-      console.log('❌ Gemini returned no text', {
-        cardSub,
-        words,
-        back,
-        prompt,
-        finishReason: response.candidates?.[0]?.finishReason,
-        promptFeedback: response.promptFeedback,
-        response,
-      });
-
-      return [];
+      return examples.slice(0, 10);
     } catch (error) {
       console.error('❌ Gemini API error:', { cardSub, words, back, error });
 

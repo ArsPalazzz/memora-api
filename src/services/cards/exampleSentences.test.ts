@@ -43,6 +43,20 @@ describe('example sentence matching', () => {
       true
     );
     assert.equal(
+      exampleMatchesCardTerm(
+        "Many young adults take their parents' constant emotional and financial support for granted until they live alone.",
+        'To take smth for granted'
+      ),
+      true
+    );
+    assert.equal(
+      exampleMatchesCardTerm(
+        'She grew tired of her husband taking her daily cooking and cleaning efforts for granted.',
+        'To take smth for granted'
+      ),
+      true
+    );
+    assert.equal(
       exampleMatchesCardTerm('They put the meeting off until Friday afternoon.', 'to put (someone) off (doing something)'),
       true
     );
@@ -59,5 +73,17 @@ describe('example sentence matching', () => {
   it('treats comma-separated card fronts as alternatives', () => {
     assert.equal(exampleMatchesCardTerm('The train will arrive shortly.', 'shortly, soon'), true);
     assert.equal(exampleMatchesCardTerm('The train will arrive soon.', 'shortly, soon'), true);
+  });
+
+  it('keeps all five Gemini sentences for take smth for granted', () => {
+    const rawText = [
+      'Many people tend to take clean drinking water for granted until they experience a severe drought.',
+      'It is easy for successful actors to take their immense fame and fortune for granted after a while.',
+      'We should never take the sacrifices of our frontline healthcare workers for granted during a crisis.',
+      'She felt deeply hurt when her colleagues started to take her daily efforts around the office for granted.',
+      "He took his wife's unwavering support for granted until she finally decided to leave him.",
+    ].join('\n');
+
+    assert.equal(parseExamplesResponse(rawText, ['To take smth for granted']).length, 5);
   });
 });

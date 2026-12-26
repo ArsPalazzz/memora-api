@@ -130,7 +130,11 @@ const IRREGULAR_FORMS: Record<string, string[]> = {
 
 const BOUNDARY_START = '(?<![\\p{L}\\p{N}])';
 const BOUNDARY_END = '(?![\\p{L}\\p{N}])';
-const MAX_TOKEN_GAP = 4;
+const MAX_TOKEN_GAP = 6;
+const MAX_PLACEHOLDER_GAP = 16;
+const MAX_SENTENCE_LENGTH = 300;
+const PLACEHOLDER_PATTERN =
+  /\([^)]*\)|\[[^\]]*\]|\b(?:smth|smb|sth|sb|smt|smbd|something|someone|somebody|somewhere|someplace|anything|anyone|anybody|one's)\b/i;
 
 export function parseExamplesResponse(text: string, words: string[]): string[] {
   return text
@@ -146,7 +150,7 @@ export function parseExamplesResponse(text: string, words: string[]): string[] {
         .trim()
     )
     .filter((line) => {
-      if (line.length < 10 || line.length > 200) return false;
+      if (line.length < 10 || line.length > MAX_SENTENCE_LENGTH) return false;
       if (!line.endsWith('.') && !line.endsWith('!') && !line.endsWith('?')) return false;
       if (line.startsWith('Sure') || line.startsWith('Of course') || line.startsWith('The words')) {
         return false;
@@ -163,7 +167,8 @@ export function exampleMatchesCardTerm(sentence: string, term: string): boolean 
     return sentence.toLowerCase().includes(term.trim().toLowerCase());
   }
 
-  return variants.some((tokens) => phraseMatchesSentence(sentence, tokens));
+  const maxGap = PLACEHOLDER_PATTERN.test(term) ? MAX_PLACEHOLDER_GAP : MAX_TOKEN_GAP;
+  return variants.some((tokens) => phraseMatchesSentence(sentence, tokens, maxGap));
 }
 
 export function normalizeCardTermVariants(term: string): string[][] {
@@ -199,11 +204,11 @@ function normalizeCardTermTokens(part: string): string[] {
   return tokens;
 }
 
-function phraseMatchesSentence(sentence: string, tokens: string[]): boolean {
+function phraseMatchesSentence(sentence: string, tokens: string[], maxGap: number): boolean {
   const parts = tokens.map(
     (token) => `${BOUNDARY_START}${tokenPattern(token)}${BOUNDARY_END}`
   );
-  const gap = `(?:[^\\p{L}\\p{N}]+[\\p{L}\\p{N}]+){0,${MAX_TOKEN_GAP}}[^\\p{L}\\p{N}]+`;
+  const gap = `(?:[^\\p{L}\\p{N}]+[\\p{L}\\p{N}]+){0,${maxGap}}[^\\p{L}\\p{N}]+`;
   const pattern = parts.join(tokens.length === 1 ? '' : gap);
 
   return new RegExp(pattern, 'iu').test(sentence);
