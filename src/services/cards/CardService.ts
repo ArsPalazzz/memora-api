@@ -1543,13 +1543,13 @@ export class CardService {
     const isProd = process.env.NODE_ENV === 'production';
 
     const examples = isProd
-      ? await this.generateExamplesWithGemini(front, back, languageConfig)
+      ? await this.generateExamplesWithGemini(cardSub, front, back, languageConfig)
       : await this.getExamplesTemplates(front, languageConfig.exampleLanguage);
 
     if (examples.length > 0) {
       await this.cardExampleRepository.createMany({ cardSub, sentences: examples });
     } else {
-      console.log('❌ No examples found from Gemini');
+      console.log('❌ No examples found from Gemini', { cardSub, front, back, languageConfig });
     }
 
     return examples;
@@ -1604,6 +1604,7 @@ ${translationContext}
   }
 
   private async generateExamplesWithGemini(
+    cardSub: string,
     words: string[],
     back: string[],
     languageConfig: {
@@ -1620,15 +1621,40 @@ ${translationContext}
         contents: prompt,
       });
 
-      if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
-        const text = response.candidates[0].content.parts[0].text;
+      const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
 
-        return this.parseExamplesResponse(text, words);
+      if (text) {
+        const examples = this.parseExamplesResponse(text, words);
+
+        if (examples.length === 0) {
+          console.log('❌ Gemini text produced 0 parsed examples', {
+            cardSub,
+            words,
+            back,
+            prompt,
+            rawText: text,
+            finishReason: response.candidates?.[0]?.finishReason,
+            promptFeedback: response.promptFeedback,
+            response,
+          });
+        }
+
+        return examples;
       }
+
+      console.log('❌ Gemini returned no text', {
+        cardSub,
+        words,
+        back,
+        prompt,
+        finishReason: response.candidates?.[0]?.finishReason,
+        promptFeedback: response.promptFeedback,
+        response,
+      });
 
       return [];
     } catch (error) {
-      console.error('❌ Gemini API error:', error);
+      console.error('❌ Gemini API error:', { cardSub, words, back, error });
 
       return [];
     }
