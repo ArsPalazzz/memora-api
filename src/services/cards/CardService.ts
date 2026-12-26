@@ -18,6 +18,7 @@ import {
 } from './cardSearch';
 import { StudyMode, DEFAULT_DESK_STUDY_MODE } from '../games/studyMode.const';
 import { Folder, FolderTree, GetDeskPayload } from './card.interfaces';
+import { parseExamplesResponse } from './exampleSentences';
 import { v4 as uuidV4 } from 'uuid';
 import { GoogleGenAI } from '@google/genai';
 import { v4 as uuidv4 } from 'uuid';
@@ -1587,18 +1588,21 @@ export class CardService {
       ? `\nTranslations (for context only, do NOT include in sentences): ${translationsString}\n`
       : '';
 
-    return `Generate 5 diverse example sentences in ${langName} that use the following words: ${wordsString}.
+    return `Generate 5 diverse example sentences in ${langName} for these vocabulary items: ${wordsString}.
 ${translationContext}
+The items may include dictionary notation such as parentheses, "smth", "smb", "someone", or a leading "to". Use each item naturally in a sentence. Do not copy placeholders or parenthetical notes into the sentences. Inflected forms are welcome.
+
         Requirements:
         1. Each sentence must be written in ${langName}
-        2. Each sentence should use ONE OR MORE of the given words
-        3. Different sentences should use DIFFERENT words from the list
-        4. Each word from the list should appear in at least one sentence
+        2. Each sentence should use ONE OR MORE of the given items
+        3. Different sentences should use DIFFERENT items from the list
+        4. Each item from the list should appear in at least one sentence
         5. Sentences should be 8-25 words each
         6. Use modern, natural ${langName}
         7. Cover different contexts and grammatical structures
-        8. Ensure sentences are grammatically correct
+        8. Ensure sentences are grammatically correct and complete
         9. Make sentences interesting and informative
+        10. End every sentence with ., !, or ?
 
         Format: Return each sentence on a new line without numbers or bullets.`;
   }
@@ -1624,7 +1628,7 @@ ${translationContext}
       const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
 
       if (text) {
-        const examples = this.parseExamplesResponse(text, words);
+        const examples = parseExamplesResponse(text, words);
 
         if (examples.length === 0) {
           console.log('❌ Gemini text produced 0 parsed examples', {
@@ -1658,33 +1662,6 @@ ${translationContext}
 
       return [];
     }
-  }
-
-  private parseExamplesResponse(text: string, words: string[]): string[] {
-    return text
-      .split('\n')
-      .map((line) =>
-        line
-          .replace(/^\d+[\.\)]\s*/, '') // Remove "1. ", "2) "
-          .replace(/^[\-\*•]\s*/, '') // Remove "- ", "* ", "• "
-          .replace(/^["']|["']$/g, '') // Remove quotes
-          .replace(/^Here (are|is)\s+/i, '') // Remove "Here are..."
-          .replace(/^Examples?:\s*/i, '') // Remove "Examples:"
-          .replace(/^For the words? .*:\s*/i, '') // Remove "For the words..."
-          .trim()
-      )
-      .filter((line) => {
-        // Basic validation
-        if (line.length < 10 || line.length > 200) return false;
-        if (!line.endsWith('.') && !line.endsWith('!') && !line.endsWith('?')) return false;
-        if (line.startsWith('Sure') || line.startsWith('Of course') || line.startsWith('The words'))
-          return false;
-
-        // Check if line contains at least one of our words
-        const lowerLine = line.toLowerCase();
-        return words.some((word) => lowerLine.includes(word.toLowerCase()));
-      })
-      .slice(0, 10);
   }
 }
 

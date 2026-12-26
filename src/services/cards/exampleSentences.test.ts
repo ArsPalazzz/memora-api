@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  exampleMatchesCardTerm,
+  normalizeCardTermVariants,
+  parseExamplesResponse,
+} from './exampleSentences';
+
+describe('example sentence matching', () => {
+  it('strips dictionary placeholders and a leading infinitive', () => {
+    assert.deepEqual(normalizeCardTermVariants('con (someone)'), [['con']]);
+    assert.deepEqual(normalizeCardTermVariants('to munch on smth'), [['munch', 'on']]);
+    assert.deepEqual(normalizeCardTermVariants('to put (someone) off (doing something)'), [
+      ['put', 'off'],
+    ]);
+    assert.deepEqual(normalizeCardTermVariants('To take smth for granted'), [
+      ['take', 'for', 'granted'],
+    ]);
+  });
+
+  it('matches Gemini examples for con (someone)', () => {
+    const rawText = [
+      'Con artists often target vulnerable seniors by pretending to represent their utility companies over the phone.',
+      'She managed to con her way into the exclusive backstage area by flashing a fake security badge.',
+      'It is heartbreaking to watch online scammers con innocent people out of their life savings.',
+      'He felt completely foolish after realizing how easily the smooth-talking salesman had managed',
+    ].join('\n');
+
+    assert.deepEqual(parseExamplesResponse(rawText, ['con (someone)']), [
+      'Con artists often target vulnerable seniors by pretending to represent their utility companies over the phone.',
+      'She managed to con her way into the exclusive backstage area by flashing a fake security badge.',
+      'It is heartbreaking to watch online scammers con innocent people out of their life savings.',
+    ]);
+  });
+
+  it('matches inflected and separable phrase uses', () => {
+    assert.equal(
+      exampleMatchesCardTerm('I like to munch on pretzels during long flights.', 'to munch on smth'),
+      true
+    );
+    assert.equal(
+      exampleMatchesCardTerm('She took the compliment for granted.', 'To take smth for granted'),
+      true
+    );
+    assert.equal(
+      exampleMatchesCardTerm('They put the meeting off until Friday afternoon.', 'to put (someone) off (doing something)'),
+      true
+    );
+    assert.equal(
+      exampleMatchesCardTerm('Could you look after the kids tonight?', 'Look after'),
+      true
+    );
+  });
+
+  it('does not treat short verbs as substrings of longer words', () => {
+    assert.equal(exampleMatchesCardTerm('Please consider the offer carefully.', 'con (someone)'), false);
+  });
+
+  it('treats comma-separated card fronts as alternatives', () => {
+    assert.equal(exampleMatchesCardTerm('The train will arrive shortly.', 'shortly, soon'), true);
+    assert.equal(exampleMatchesCardTerm('The train will arrive soon.', 'shortly, soon'), true);
+  });
+});
