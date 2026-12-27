@@ -185,10 +185,12 @@ export function normalizeCardTermVariants(term: string): string[][] {
 
   if (!cleaned) return [];
 
-  return cleaned
+  const parts = cleaned
     .split(',')
     .map((part) => normalizeCardTermTokens(part))
     .filter((tokens) => tokens.length > 0);
+
+  return expandCommaSeparatedAlternatives(parts);
 }
 
 function normalizeCardTermTokens(part: string): string[] {
@@ -202,6 +204,40 @@ function normalizeCardTermTokens(part: string): string[] {
   }
 
   return tokens;
+}
+
+function expandCommaSeparatedAlternatives(parts: string[][]): string[][] {
+  if (parts.length <= 1 || parts[0].length < 2) {
+    return parts;
+  }
+
+  const trailingAlternatives: string[][] = [];
+  for (const part of parts.slice(1)) {
+    const alternatives = splitCoordinatedTokens(part);
+    if (alternatives.length === 0 || alternatives.some((tokens) => tokens.length !== 1)) {
+      return parts;
+    }
+    trailingAlternatives.push(...alternatives);
+  }
+
+  const prefix = parts[0].slice(0, -1);
+  return [parts[0], ...trailingAlternatives.map((tokens) => [...prefix, tokens[0]])];
+}
+
+function splitCoordinatedTokens(tokens: string[]): string[][] {
+  const groups: string[][] = [[]];
+
+  for (const token of tokens) {
+    if (token === 'or' || token === 'and') {
+      if (groups[groups.length - 1].length > 0) {
+        groups.push([]);
+      }
+      continue;
+    }
+    groups[groups.length - 1].push(token);
+  }
+
+  return groups.filter((group) => group.length > 0);
 }
 
 function phraseMatchesSentence(sentence: string, tokens: string[], maxGap: number): boolean {
@@ -220,12 +256,12 @@ function tokenPattern(token: string): string {
 }
 
 function wordForms(token: string): Set<string> {
-  if (FUNCTION_WORDS.has(token) || token.length <= 2) {
-    return new Set([token]);
-  }
-
   if (IRREGULAR_FORMS[token]) {
     return new Set([token, ...IRREGULAR_FORMS[token]]);
+  }
+
+  if (FUNCTION_WORDS.has(token) || token.length <= 2) {
+    return new Set([token]);
   }
 
   const forms = new Set<string>([token]);

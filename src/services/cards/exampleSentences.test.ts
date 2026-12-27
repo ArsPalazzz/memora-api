@@ -16,6 +16,11 @@ describe('example sentence matching', () => {
     assert.deepEqual(normalizeCardTermVariants('To take smth for granted'), [
       ['take', 'for', 'granted'],
     ]);
+    assert.deepEqual(normalizeCardTermVariants('To be high in carbohydrate, sugar or salt'), [
+      ['be', 'high', 'in', 'carbohydrate'],
+      ['be', 'high', 'in', 'sugar'],
+      ['be', 'high', 'in', 'salt'],
+    ]);
   });
 
   it('matches Gemini examples for con (someone)', () => {
@@ -73,6 +78,33 @@ describe('example sentence matching', () => {
   it('treats comma-separated card fronts as alternatives', () => {
     assert.equal(exampleMatchesCardTerm('The train will arrive shortly.', 'shortly, soon'), true);
     assert.equal(exampleMatchesCardTerm('The train will arrive soon.', 'shortly, soon'), true);
+    assert.equal(exampleMatchesCardTerm('Please look up the word.', 'look up, look for'), true);
+    assert.equal(exampleMatchesCardTerm('I will look for my keys.', 'look up, look for'), true);
+  });
+
+  it('matches dictionary glosses with coordinated alternatives and inflected be', () => {
+    const term = 'To be high in carbohydrate, sugar or salt';
+    assert.equal(
+      exampleMatchesCardTerm(
+        'Many processed foods tend to be high in sugar and salt, which can negatively affect your long-term cardiovascular health.',
+        term
+      ),
+      true
+    );
+    assert.equal(
+      exampleMatchesCardTerm(
+        'Athletes often consume foods that are high in carbohydrate to fuel their intense training sessions.',
+        term
+      ),
+      true
+    );
+    assert.equal(
+      exampleMatchesCardTerm(
+        'Doctors advise patients with hypertension to avoid meals that are high in salt.',
+        term
+      ),
+      true
+    );
   });
 
   it('keeps all five Gemini sentences for take smth for granted', () => {
@@ -85,5 +117,20 @@ describe('example sentence matching', () => {
     ].join('\n');
 
     assert.equal(parseExamplesResponse(rawText, ['To take smth for granted']).length, 5);
+  });
+
+  it('keeps Gemini sentences for a coordinated dictionary gloss', () => {
+    const rawText = [
+      'Many processed foods tend to be high in sugar and salt, which can negatively affect your long-term cardiovascular health.',
+      'Nutritionists often warn that sports drinks are surprisingly high in carbohydrate and sugar, despite being marketed as healthy.',
+      'If you are trying to manage your blood pressure, you should avoid eating snacks that are high in salt.',
+      'The new dietary guidelines advise consumers to carefully check nutrition labels for foods that are high in carbohydrate.',
+      'Because this traditional pastry is exceptionally high in sugar, it is usually reserved only for special holiday celebrations.',
+    ].join('\n');
+
+    assert.equal(
+      parseExamplesResponse(rawText, ['To be high in carbohydrate, sugar or salt']).length,
+      5
+    );
   });
 });
