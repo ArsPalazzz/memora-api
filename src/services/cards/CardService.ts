@@ -1238,7 +1238,7 @@ export class CardService {
 
   async updateCard(payload: {
     cardSub: string;
-    body: { front: string[]; back: string[] };
+    body: { front: string[]; back: string[]; examples?: string[] };
     creatorSub: string;
   }) {
     const { cardSub, body, creatorSub } = payload;
@@ -1259,8 +1259,19 @@ export class CardService {
 
     await this.cardRepository.updateCard({
       card_sub: cardSub,
-      payload: body,
+      payload: { front: body.front, back: body.back },
     });
+
+    if (body.examples !== undefined) {
+      const sentences = [
+        ...new Set(body.examples.map((example) => example.trim()).filter(Boolean)),
+      ];
+
+      await this.cardExampleRepository.deleteByCardSub(cardSub);
+      if (sentences.length) {
+        await this.cardExampleRepository.createMany({ cardSub, sentences });
+      }
+    }
   }
 
   async getCardSubsForPlay(deskSub: string, cardsPerSession: number) {

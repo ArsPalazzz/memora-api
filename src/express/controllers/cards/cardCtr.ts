@@ -619,6 +619,9 @@ export async function updateCardCtr(req: Request, res: Response, next: NextFunct
     const body = {
       front: req.body.front as string[],
       back: req.body.back as string[],
+      ...(req.body.examples !== undefined
+        ? { examples: req.body.examples as string[] }
+        : {}),
     };
 
     if (!validateUpdateDeskParamsDto(params)) {
