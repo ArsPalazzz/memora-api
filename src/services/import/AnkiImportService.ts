@@ -331,7 +331,9 @@ export class AnkiImportService {
     for (const card of deskPayload.cards) {
       const front = card.front.map(sanitizeImportText).filter(Boolean);
       const back = card.back.map(sanitizeImportText).filter(Boolean);
-      const examples = card.examples.map(sanitizeImportText).filter(Boolean);
+      const examples = [
+        ...new Set(card.examples.map(sanitizeImportText).filter(Boolean)),
+      ];
 
       if (!front.length || !back.length) {
         await onCardProcessed();

@@ -3,14 +3,9 @@ export const DELETE_CARD_EXAMPLES = `
   WHERE card_sub = $1;
 `;
 
-export const INSERT_CARD_EXAMPLES = (sentencesCount: number): string => {
-  const placeholders = Array.from({ length: sentencesCount }, (_, i) => `($1, $${i + 2})`).join(
-    ', '
-  );
-
-  return `
-    INSERT INTO cards.card_examples (card_sub, sentence) 
-    VALUES ${placeholders}
-    RETURNING *;
-  `;
-};
+export const INSERT_CARD_EXAMPLES = `
+  INSERT INTO cards.card_examples (card_sub, sentence)
+  SELECT $1, sentence
+  FROM unnest($2::text[]) AS sentence
+  RETURNING *;
+`;

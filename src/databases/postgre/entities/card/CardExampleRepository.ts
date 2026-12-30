@@ -2,6 +2,10 @@ import Table, { PgTransaction } from '../Table';
 import { Query } from '../../index';
 import { DELETE_CARD_EXAMPLES, INSERT_CARD_EXAMPLES } from './CardExampleRepositoryQueries';
 
+function uniqueSentences(sentences: string[]): string[] {
+  return [...new Set(sentences.map((sentence) => sentence.trim()).filter(Boolean))];
+}
+
 export class CardExampleRepository extends Table {
   async deleteByCardSub(cardSub: string) {
     const query: Query = {
@@ -14,16 +18,13 @@ export class CardExampleRepository extends Table {
   }
 
   async createMany(params: { cardSub: string; sentences: string[] }) {
-    if (!params.sentences.length) return [];
-
-    const queryText = INSERT_CARD_EXAMPLES(params.sentences.length);
-
-    const values = [params.cardSub, ...params.sentences];
+    const sentences = uniqueSentences(params.sentences);
+    if (!sentences.length) return [];
 
     const query: Query = {
       name: 'createCardExamples',
-      text: queryText,
-      values: values,
+      text: INSERT_CARD_EXAMPLES,
+      values: [params.cardSub, sentences],
     };
 
     return this.insertItem<number>(query);
@@ -33,12 +34,13 @@ export class CardExampleRepository extends Table {
     tx: PgTransaction,
     params: { cardSub: string; sentences: string[] }
   ): Promise<void> {
-    if (!params.sentences.length) return;
+    const sentences = uniqueSentences(params.sentences);
+    if (!sentences.length) return;
 
     await tx.query({
       name: 'createCardExamplesTx',
-      text: INSERT_CARD_EXAMPLES(params.sentences.length),
-      values: [params.cardSub, ...params.sentences],
+      text: INSERT_CARD_EXAMPLES,
+      values: [params.cardSub, sentences],
     });
   }
 }
